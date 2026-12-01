@@ -613,7 +613,7 @@ $('lsw').onclick=()=>{try{store.removeItem(LK)}catch(e){};$('code').value='';$('
 async function doLogin(code,unlock,pw){return call0('login',{code:code,pw:pw||'',dev:dev(),unlock:!!unlock})}
 async function call0(a,p){const r=await rpc(a,null,p);if(r&&r.ok)return r;if(r&&r.error==='MAINT')throw new Error('系統更新中');if(r&&r.error==='NEEDPW'){const e=new Error('請輸入密碼');e.needPw=true;throw e}throw new Error((r&&r.error)||'登入失敗')}
 async function afterLogin(r,c){try{if(c&&r.me.hasPw)store.setItem(LK,JSON.stringify({c:c,n:r.me.name}));else if(c)store.removeItem(LK)}catch(e){}
-  S.token=r.token;S.me=r.me;S.cfg=r.cfg;store.setItem(TK,r.token);S.tab='fill';S.target='';S.lk=null;S.month=ymNow();S.rm=ymNow();S.last=r.last;S.pre=r.view||null;S.cfg90=r.cfg90||null;S.ov90=r.ov90||[];S.roster94=r.roster94||null;S.rud=r.rud||{};S.rtui=r.rtui||{};S.ty=r.ty||[];applySys(r);enter()}
+  S.token=r.token;S.me=r.me;S.cfg=r.cfg;store.setItem(TK,r.token);S.tab='fill';S.target='';S.lk=null;S.month=ymNow();S.rm=ymNow();S.last=r.last;S.pre=r.view||null;S.cfg90=r.cfg90||null;S.ov90=r.ov90||[];S.roster94=r.roster94||null;S.rud=r.rud||{};S.rtui=r.rtui||{};S.rhalf=r.rhalf||{};S.ty=r.ty||[];applySys(r);enter()}
 $('lgin').onclick=async()=>{const c=$('code').value.trim();if(!c){$('lerr').textContent='請輸入員工代號';return}
   $('lgin').disabled=true;try{await afterLogin(await doLogin(c,false,$('lpw').value),c)}catch(e){
     if(e.needPw){const first=$('pwrow').style.display==='none';$('pwrow').style.display='';$('lerr').textContent=first?'':'請輸入密碼';$('lpw').focus()}
@@ -626,7 +626,7 @@ const doOut=()=>{store.removeItem(TK);showLogin('')};
 $('out').onclick=async()=>{if(!await ask('確定要登出嗎？','','登出',true))return;doOut()};
 async function boot(){
   const t=store.getItem(TK);
-  if(t){S.token=t;try{const r=await call('init');S.me=r.me;S.cfg=r.cfg;S.cfg90=r.cfg90||null;S.ov90=r.ov90||[];S.roster94=r.roster94||null;S.rud=r.rud||{};S.rtui=r.rtui||{};S.ty=r.ty||[];S.last=null;S.pre=r.view||null;applySys(r);enter();return}catch(e){if(e.maint)return;store.removeItem(TK)}}
+  if(t){S.token=t;try{const r=await call('init');S.me=r.me;S.cfg=r.cfg;S.cfg90=r.cfg90||null;S.ov90=r.ov90||[];S.roster94=r.roster94||null;S.rud=r.rud||{};S.rtui=r.rtui||{};S.rhalf=r.rhalf||{};S.ty=r.ty||[];S.last=null;S.pre=r.view||null;applySys(r);enter();return}catch(e){if(e.maint)return;store.removeItem(TK)}}
   showLogin('');
 }
 
@@ -670,16 +670,19 @@ const ICON_R='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const ICON_C='<svg class="ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 function rosterSrc(u){return {map:S.roster94||(S.cfg90&&S.cfg90.roster)||{},names:[]}}
 function ovMap(ym,n){const R=((S.roster94||(S.cfg90&&S.cfg90.roster)||{})[ym])||{},st={},out={};
-  const cell=(nm,dd,old)=>{if(!R[nm])return null;const k=+dd.slice(8)-1;if(k<0||k>=n)return null;const o=(st[nm]=st[nm]||{});const raw0=String(R[nm][k]||'').replace(/^~/,'');return o[k]=o[k]||{old:(raw0==='AM'||raw0==='PM')?raw0:(old||R[nm][k]),base:null,leave:'',hrs:0,raw:String(R[nm][k]||'').replace(/^~/,'')}};
+  const cell=(nm,dd,old)=>{if(!R[nm])return null;const k=+dd.slice(8)-1;if(k<0||k>=n)return null;const o=(st[nm]=st[nm]||{});const raw0=String(R[nm][k]||'').replace(/^~/,''),rh=rhalf9(ym+'-'+String(k+1).padStart(2,'0'),nm);return o[k]=o[k]||{old:(raw0==='AM'||raw0==='PM')?raw0:(rh?withLv9(raw0,rh):(old||R[nm][k])),base:null,leave:'',hrs:0,raw:raw0,rh}};
   (S.ov90||[]).forEach(e=>{if(String(e.d).slice(0,7)!==ym)return;
-    if(e.ty==='換班'&&e.k==='GIVE'){const ga=isHL9(e.sa),L=ga?e.sa:e.sb,g=cell(ga?e.a:e.b,e.d,L),r=cell(ga?e.b:e.a,e.d,ga?e.sb:e.sa);   // 只讓半天假：班別不換
-      if(g){g.base='N';g.mv=1}if(r){if(r.base===null)r.base=ga?e.sb:e.sa;r.leave=L}}
+    const kk=e.ty==='換班'?kx9(e):{t:''};
+    if(kk.t){const gA=kk.side==='A',gc=gA?e.sa:e.sb,oc=gA?e.sb:e.sa,gs=kk.hl?'N':gc,g=cell(gA?e.a:e.b,e.d,gc),r=cell(gA?e.b:e.a,e.d,oc);
+      if(kk.t==='G'){if(g){g.base=gs;g.mv=1}if(r){if(r.base===null)r.base=oc;r.leave=kk.L}}          // 只讓半天假：班別不換
+      else{if(g){g.base=oc;g.mv=1}if(r){r.base=gs;r.leave=kk.L;r.mv=1}}}                             // 班別和半天假一起換
     else if(e.ty==='換班'){const a=cell(e.a,e.d,e.sa),b=cell(e.b,e.d,e.sb);if(a){a.base=e.sb;if(isHL9(e.sa)&&e.sa===a.raw)a.mv=1}if(b){b.base=e.sa;if(isHL9(e.sb)&&e.sb===b.raw)b.mv=1}}   // mv＝半天假已經跟著換走
     else if(e.ty==='請假'&&e.k==='LV'){const a=cell(e.a,e.d,e.sa);if(a){const m=x=>{x=String(x||'');return +x.slice(0,2)*60+ +x.slice(3,5)},d=m(e.t2)-m(e.t1);if(d>0)a.hrs+=d/60;if(a.base===null)a.base=e.sa}}
     else if(e.ty==='請假'){const a=cell(e.a,e.d,e.sa);if(a){a.leave=e.k==='DAY'?'X':e.k;if(a.base===null)a.base=e.sa}}});
   const blank=c=>{c=String(c||'').trim();return c===''||c==='N'||c==='M1'};
   Object.keys(st).forEach(nm=>Object.keys(st[nm]).forEach(k=>{const c=st[nm][k];let v=c.base===null?c.old:c.base;
-    let lv=c.leave;if(!lv&&!c.mv&&(c.raw==='AM'||c.raw==='PM')&&c.base!==null&&v!=='AM'&&v!=='PM')lv=c.raw;   // 班表上本來就有半天請假，換班只換班別，請假留著
+    let lv=c.leave;if(!lv&&!c.mv&&(c.raw==='AM'||c.raw==='PM')&&c.base!==null&&v!=='AM'&&v!=='PM')lv=c.raw;
+    if(!lv&&!c.mv&&c.rh&&c.base!==null&&v!=='AM'&&v!=='PM')lv=c.rh;      // 班表上「班別＋半天假」：換班只換班別，半天假留在原人身上   // 班表上本來就有半天請假，換班只換班別，請假留著
     if(lv==='X')v='X';
     else if(lv==='AM'||lv==='PM'){const b=(v===lv||v==='AM'||v==='PM')?'':v;v=blank(b)?lv:(lv==='AM'?'AM/'+b:b+'/PM')}
     const nz=x=>String(x||'').replace(/^~/,'').trim();
@@ -692,7 +695,9 @@ const addDays=(x,k)=>{const d=new Date(x+'T00:00:00Z');d.setUTCDate(d.getUTCDate
 const monday=x=>addDays(x,-((new Date(x+'T00:00:00Z').getUTCDay()+6)%7));
 function weeksOf(ym){const y=+ym.slice(0,4),m=+ym.slice(5),n=new Date(y,m,0).getDate(),w=[];let s=1;for(let d=1;d<=n;d++){if(new Date(y,m-1,d).getDay()===0||d===n){w.push([s,d]);s=d+1}}return w}
 function rosterCtx(ym){const y=+ym.slice(0,4),m=+ym.slice(5),n=new Date(y,m,0).getDate(),rows=((S.roster94||(S.cfg90&&S.cfg90.roster)||{})[ym])||{},ov=ovMap(ym,n);
-  const val=(x,k)=>{const o=(ov[x]||{})[k];return o?{v:o.v,old:o.old,chg:o.only?0:1,h:o.h||0}:{v:rows[x]?rows[x][k]:'',chg:0,h:0}};return {y,m,n,rows,ov,val}}
+  const val=(x,k)=>{const o=(ov[x]||{})[k];if(o)return {v:o.v,old:o.old,chg:o.only?0:1,h:o.h||0};
+    const c=rows[x]?rows[x][k]:'',rh=rows[x]&&!isHL9(String(c||'').replace(/^~/,''))?rhalf9(ym+'-'+String(k+1).padStart(2,'0'),x):'';   // 班別＋半天假（例如 A3/PM）
+    return {v:rh?withLv9(String(c||'').replace(/^~/,''),rh):c,chg:0,h:0}};return {y,m,n,rows,ov,val}}
 const rraw=c=>{c=String(c||'').replace(/^~/,'');return esc(c.slice(0,2)==='?:'?c.slice(2):c).replace(/-/g,'-<wbr>')};
 const rcell=c=>{const t=String(c||'').trim();return (t==='N'||t==='M1'||t.charAt(0)==='~')?'':rraw(c)};   // ~R＝Word 原本是空白、匯入時補成 R：畫面上顯示空白   // 正常班 N、中藥局 M1 跟 Word 一樣顯示空白（資料仍是 N／M1，登記時自動帶入班別要用）
 const hrsH=q=>q&&q.h?`<em class="hrs">${+q.h}h</em>`:'';
@@ -757,13 +762,13 @@ document.addEventListener('change',e=>{if(e.target.id==='rp'){RP=e.target.value;
 document.addEventListener('click',async e=>{
   const rs=e.target.closest('[data-rs]');if(rs){RSM[rs.dataset.rs]=shiftYm(RSM[rs.dataset.rs],+rs.dataset.d,rs.dataset.rs);renderRoster(rs.dataset.rs);return}
   const rf=e.target.closest('[data-rf]');if(rf){e.preventDefault();e.stopPropagation();rf.classList.add('spin');
-    try{const r=await call('init');S.me=r.me;S.cfg=r.cfg;S.cfg90=r.cfg90||null;S.ov90=r.ov90||[];S.roster94=r.roster94||null;S.rud=r.rud||{};S.rtui=r.rtui||{};S.ty=r.ty||[];S.rl0=twNow();applySys(r);renderRoster('D2694');toast('已更新')}catch(er){msg(er.message)}
+    try{const r=await call('init');S.me=r.me;S.cfg=r.cfg;S.cfg90=r.cfg90||null;S.ov90=r.ov90||[];S.roster94=r.roster94||null;S.rud=r.rud||{};S.rtui=r.rtui||{};S.rhalf=r.rhalf||{};S.ty=r.ty||[];S.rl0=twNow();applySys(r);renderRoster('D2694');toast('已更新')}catch(er){msg(er.message)}
     rf.classList.remove('spin')}
 });
 function shiftYm(ym,d,u){const a=Object.keys(rosterSrc(u).map).sort(),i=a.indexOf(ym)+d;return a[Math.max(0,Math.min(a.length-1,i))]}
 
 /* ---- 版本、通知、維護模式 ---- */
-const APPV='2026.11.16.1';
+const APPV='2026.12.02.1';
 const readSet=()=>{try{return JSON.parse(localStorage.getItem('diaoban_read')||'[]')}catch(e){return[]}};
 const saveRead=a=>{try{localStorage.setItem('diaoban_read',JSON.stringify(a.slice(-200)))}catch(e){}};
 const twNow=()=>new Date(Date.now()+8*3600e3).toISOString().slice(0,19).replace('T',' ');
@@ -1399,7 +1404,8 @@ function read9(p){
   const ty=$(p+'ty').value,s=ST9[p],o={ty:ty,date:$(p+'d').value,note:$(p+'nt').value.trim(),a:'',sa:'',b:'',sb:'',kind:'',t1:'',t2:''};
   if(ty==='換班'){o.a=$(p+'swa').value;o.sa=$(p+'sws').value.trim().toUpperCase();o.b=$(p+'swb').value;o.sb=$(p+'swbs').value.trim().toUpperCase();
     const ea=$(p+'sws'),eb=$(p+'swbs');o.lvA=(ea.dataset.lv==='1'&&!ea.dataset.mv)?ea.dataset.amc:'';o.lvB=(eb.dataset.lv==='1'&&!eb.dataset.mv)?eb.dataset.amc:'';
-    if((ea.dataset.lv==='1'&&ea.dataset.mv==='2')||(eb.dataset.lv==='1'&&eb.dataset.mv==='2')){o.kind='GIVE';o.lvA='';o.lvB=''}}
+    if((ea.dataset.lv==='1'&&ea.dataset.mv==='2'&&!ea.dataset.sh)||(eb.dataset.lv==='1'&&eb.dataset.mv==='2'&&!eb.dataset.sh)){o.kind='GIVE';o.lvA='';o.lvB=''}
+    [['A',ea],['B',eb]].forEach(([sd,x])=>{if(x.dataset.lv==='1'&&x.dataset.sh==='1'&&x.dataset.mv){o.kind=(x.dataset.mv==='2'?'G':'M')+sd+':'+x.dataset.amc;o.lvA='';o.lvB=''}})}   // 班別＋半天假的格子
   else{o.a=$(p+'pa').value;
     if(ty==='請假'||ty==='加班')o.sa=$(p+'psh').value.trim().toUpperCase();
     if(ty==='請假'){o.kind=s.lk;if(s.lk==='LV'){o.t1=$(p+'x1').value.trim();o.t2=$(p+'x2').value.trim()}
@@ -1419,7 +1425,7 @@ function chk9(o){
     if(!okS9(o.sa)||!okS9(o.sb))return '請確認班別代號';
     if(o.a===o.b)return '原上班者和新上班者不能是同一人';
     if(o.kind==='GIVE'&&isHL9(o.sa)===isHL9(o.sb))return '只讓半天假：要一個人有 AM／PM、另一個人沒有';
-    if(o.kind!=='GIVE'&&o.sa===o.sb)return '兩人的班別相同，不需要調班';
+    if(!kx9(o).t&&o.sa===o.sb)return '兩人的班別相同，不需要調班';
     return '';
   }
   if(o.ty==='其他'){if(!o.note)return '請先填寫：備註';if(o.t1||o.t2){if(!o.t1||!o.t2)return '時間請填開始和結束，或都不填';if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(o.t1)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(o.t2))return '時間請用 24 小時制，例如 09:00';if(tm(o.t2)<=tm(o.t1))return '結束時間要晚於開始時間'}return ''}
@@ -1441,7 +1447,7 @@ function chk9(o){
 }
 function calc9(p){
   const o=read9(p),el=$(p+'c');let h='';
-  if(o.ty==='換班'&&o.kind==='GIVE'){h=(o.a&&o.b&&o.a!==o.b)?'只讓半天假（班別不換）：'+res9(o).map(x=>esc(x[0])+' → <b>'+esc(x[2])+'</b>').join('　'):''}
+  if(o.ty==='換班'&&kx9(o).t){h=(o.a&&o.b&&o.a!==o.b)?lbl9(o)+'：'+res9(o).map(x=>esc(x[0])+' → <b>'+esc(x[2])+'</b>').join('　'):''}
   else if(o.ty==='換班'){h=(o.a&&o.sa&&o.b&&o.sb&&o.a!==o.b&&o.sa!==o.sb)?'調班後：'+esc(o.a)+' → <b>'+esc(o.sb)+'</b>'+(o.lvA?'（保留 '+o.lvA+'）':'')+'　'+esc(o.b)+' → <b>'+esc(o.sa)+'</b>'+(o.lvB?'（保留 '+o.lvB+'）':''):'<span style="color:var(--mut)">選好新上班者原班別後，這裡會顯示調班後的結果</span>'}
   else if(o.ty==='加班'&&V(o.t1)&&V(o.t2)&&min9(o)>0)h='加班：<b>'+hm(min9(o))+'</b>';
   else if(o.ty==='請假'&&o.kind==='LV'&&V(o.t1)&&V(o.t2)&&tm(o.t2)>tm(o.t1))h='請假 <b>'+hm(tm(o.t2)-tm(o.t1))+'</b>';
@@ -1463,7 +1469,7 @@ function summary9(o,adm){
   if(o.ty==='換班'){
     L.push('原上班者：<b>'+esc(o.a)+'</b>　班別：<b>'+esc(o.sa)+'</b>');
     L.push('新上班者：<b>'+esc(o.b)+'</b>　原班別：<b>'+esc(o.sb)+'</b>');
-    L.push(o.kind==='GIVE'?'結果（只讓半天假，班別不換）：'+res9(o).map(x=>esc(x[0])+' → <b>'+esc(x[2])+'</b>').join('　'):'結果：'+esc(o.a)+' → <b>'+esc(o.sb)+'</b>'+(o.lvA?'（保留 '+o.lvA+'）':'')+'　'+esc(o.b)+' → <b>'+esc(o.sa)+'</b>'+(o.lvB?'（保留 '+o.lvB+'）':''));
+    L.push(kx9(o).t?'結果－'+lbl9(o)+'：'+res9(o).map(x=>esc(x[0])+' → <b>'+esc(x[2])+'</b>').join('　'):'結果：'+esc(o.a)+' → <b>'+esc(o.sb)+'</b>'+(o.lvA?'（保留 '+o.lvA+'）':'')+'　'+esc(o.b)+' → <b>'+esc(o.sa)+'</b>'+(o.lvB?'（保留 '+o.lvB+'）':''));
   }else if(o.ty==='請假'){
     L.push('人員：<b>'+esc(o.a)+'</b>　班別：<b>'+esc(o.sa)+'</b>');
     L.push(o.kind==='LV'?'小時假：<b>'+o.t1+'–'+o.t2+'</b>（'+hm(tm(o.t2)-tm(o.t1))+'）':'請假：<b>'+(KIND9[o.kind]||o.kind)+'</b>');
@@ -1479,7 +1485,7 @@ function summary9(o,adm){
 function paper9(o){
   const d=md9(o.date),L=[];
   if(o.ty==='換班'){
-    if(o.kind==='GIVE'){const r=res9(o);L.push(d+'　'+r[0][0]+'　'+r[0][1]+' 拿掉（整天上班）');L.push(d+'　'+r[1][0]+'　'+r[1][1]+' → '+r[1][2])}
+    if(kx9(o).t){res9(o).forEach(r=>L.push(d+'　'+r[0]+'　'+r[1]+' → '+(r[2]==='N'?'整天上班（N）':r[2])))}
     else{L.push(d+'　'+o.a+'　'+o.sa+' → '+o.sb+(o.lvA?'，'+o.lvA+' 請假保留':''));
     L.push(d+'　'+o.b+'　'+o.sb+' → '+o.sa+(o.lvB?'，'+o.lvB+' 請假保留':''))}}
   else if(o.ty==='請假'){
@@ -1508,13 +1514,22 @@ $('go9').onclick=async()=>{
 const isHL9=x=>x==='AM'||x==='PM';
 const withLv9=(base,lv)=>{base=String(base||'');return (!base||base==='N')?lv:(lv==='AM'?'AM/'+base:base+'/PM')};
 function res9(o){
-  if(o.kind==='GIVE'){const ga=isHL9(o.sa),L=ga?o.sa:o.sb,gs=ga?o.sb:o.sa;   // 2026-11-16：只讓半天假，班別都不換
-    return [[ga?o.a:o.b,L,'N'],[ga?o.b:o.a,gs,withLv9(gs,L)]]}
-  return [[o.a,o.sa,o.sb],[o.b,o.sb,o.sa]]}
+  const k=kx9(o);if(!k.t)return [[o.a,o.sa,o.sb],[o.b,o.sb,o.sa]];
+  const gA=k.side==='A',gn=gA?o.a:o.b,on=gA?o.b:o.a,gc=gA?o.sa:o.sb,oc=gA?o.sb:o.sa,gs=k.hl?'N':gc,gFrom=k.hl?gc:withLv9(gc,k.L);
+  if(k.t==='G')return [[gn,gFrom,gs],[on,oc,withLv9(oc,k.L)]];      // 只讓半天假：班別都不換
+  return [[gn,gFrom,oc],[on,oc,withLv9(gs,k.L)]]}                   // 班別和半天假一起換
+/* 換班的半天假種類：GIVE＝整格只有 AM／PM 的只讓；GA:PM／MB:AM…＝「班別＋半天假」的格子（G 只讓、M 一起換；A／B＝半天假在哪一邊） */
+function kx9(o){const k=String((o&&(o.kind!=null?o.kind:o.k))||'');
+  if(k==='GIVE'){const a=isHL9(o.sa);return {t:'G',side:a?'A':'B',L:a?o.sa:o.sb,hl:1}}
+  const m=/^([GM])([AB]):(AM|PM)$/.exec(k);return m?{t:m[1],side:m[2],L:m[3],hl:0}:{t:''}}
+const _base9=x=>String(x||'').replace(/^AM\//,'').replace(/\/(AM|PM)$/,'')||'N';
+const lbl9=o=>{const k=kx9(o);return k.t==='G'?'只讓 '+k.L+'（班別不換）':k.t==='M'?'班別和 '+k.L+' 一起換':''};
+/* 班表上「班別＋AM／PM」的半天假（大班表匯出的半天假名單） */
+const rhalf9=(date,name)=>{const o=((S.rhalf||{})[String(date).slice(0,7)]||{})[name]||{};return o[String(+String(date).slice(8,10))]||''};
 /* ---- 登記內容顯示 ---- */
 const KIND9={AM:'AM',PM:'PM',DAY:'整天',LV:'小時假'};
 function desc9(e){
-  if(e.ty==='換班')return{h:esc(e.a)+' ⇄ '+esc(e.b)+(e.kind==='GIVE'?' <small>讓 '+(isHL9(e.sa)?e.sa:e.sb)+'</small>':''),r:res9(e).map(x=>esc(x[0])+'：'+esc(x[1])+' → '+esc(x[2]))};
+  if(e.ty==='換班')return{h:esc(e.a)+' ⇄ '+esc(e.b)+(kx9(e).t?' <small>'+lbl9(e)+'</small>':''),r:res9(e).map(x=>esc(x[0])+'：'+esc(x[1])+' → '+esc(x[2]))};
   if(e.ty==='請假')return{h:esc(e.a)+'　'+esc(e.sa)+'　'+KIND9[e.kind]+(e.kind==='LV'?' '+esc(e.t1)+'–'+esc(e.t2)+'（'+hm(tm(e.t2)-tm(e.t1))+'）':''),r:e.b?['貼班：'+esc(e.b)+'　'+esc(e.sb)]:[]};
   if(e.ty==='加班')return{h:esc(e.a)+'　'+esc(e.sa)+'　'+esc(e.kind)+' '+esc(e.t1)+'→'+esc(e.t2)+'（'+hm(min9(e))+'）',r:[]};
   return{h:esc(e.a||'')+(e.t1?'　'+esc(e.t1)+'–'+esc(e.t2)+'（'+hm(tm(e.t2)-tm(e.t1))+'）':''),r:[]};
@@ -1532,7 +1547,7 @@ function hw9(e,list){
 const hwList9=()=>((isAdmin()&&S.bv9&&S.bv9.entries)||(S.v9&&S.v9.entries)||[]);
 const L9H='<div class="l9h"><span>調班日期</span><span>原上班者</span><span>班別</span><span>新上班者／內容</span><span></span></div>';
 function c4_9(e){
-  if(e.ty==='換班')return esc(e.b)+' <small>'+esc(e.sb)+'</small>'+(e.kind==='GIVE'?' <small class="warn">只讓 '+(isHL9(e.sa)?e.sa:e.sb)+'</small>':'');
+  if(e.ty==='換班')return esc(e.b)+' <small>'+esc(e.sb)+'</small>'+(kx9(e).t?' <small class="warn">'+lbl9(e)+'</small>':'');
   if(e.ty==='請假')return '請假 '+KIND9[e.kind]+(e.kind==='LV'?' '+esc(e.t1)+'–'+esc(e.t2):'');
   if(e.ty==='加班')return '加班 '+(e.kind==='休假日加班'?'休假日':e.kind==='提早上班'?'提早':'延後')+' '+esc(e.t1)+'→'+esc(e.t2);
   return esc(e.note||'其他')+(e.t1?' <small>'+esc(e.t1)+'–'+esc(e.t2)+'</small>':'');
@@ -1541,7 +1556,7 @@ function card9(e,adm){
   const ed=e.edited?`<span class="warn">（已修改）</span><br>`:'';
   const R=[];
   R.push('類型：'+tyN9(e.ty));
-  if(e.ty==='換班')R.push((e.kind==='GIVE'?'只讓半天假（班別不換）：':'調班後：')+res9(e).map(x=>esc(x[0])+' → <b>'+esc(x[2])+'</b>').join('　'));
+  if(e.ty==='換班')R.push((kx9(e).t?lbl9(e)+'：':'調班後：')+res9(e).map(x=>esc(x[0])+' → <b>'+esc(x[2])+'</b>').join('　'));
   if(e.ty==='請假'&&e.b)R.push('貼班：'+esc(e.b)+'　'+esc(e.sb));
   if(e.ty==='加班')R.push('加班時間：'+hm(min9(e)));
   if(e.ty==='請假'&&e.kind==='LV'){R.push('請假時間：'+hm(tm(e.t2)-tm(e.t1)));const w=hw9(e,hwList9());if(w)R.push(w.t)}
@@ -1646,7 +1661,7 @@ document.addEventListener('click',async ev=>{
       $('einfo9').textContent=e.by?'登記人：'+e.by:'';$('e9ty').value=e.ty;$('e9ty').disabled=true;$('e9d').value=e.date;
       ST9.e9.lk=e.ty==='請假'?e.kind:'';ST9.e9.ok=e.ty==='加班'?e.kind:'延後下班';
       if(e.ty==='換班'){$('e9swa').value=e.a;$('e9sws').value=e.sa;$('e9swb').value=e.b;$('e9swbs').value=e.sb;
-        if(e.kind==='GIVE'){const x=$(isHL9(e.sa)?'e9sws':'e9swbs');x.dataset.lv='1';x.dataset.mv='2';x.dataset.amc=isHL9(e.sa)?e.sa:e.sb}}
+        const k=kx9(e);if(k.t){const x=$(k.side==='A'?'e9sws':'e9swbs');x.dataset.lv='1';x.dataset.mv=k.t==='G'?'2':'1';x.dataset.amc=k.L;x.dataset.sh=k.hl?'':'1'}}
       else{$('e9pa').value=e.a;$('e9psh').value=e.sa;if(e.b)$('e9cv').value=e.b}
       on9('e9',true);$('e9x1').value=e.t1||'';$('e9x2').value=e.t2||'';$('e9nt').value=e.note||'';calc9('e9');
       $('em9').style.display='flex';
@@ -1687,6 +1702,7 @@ $('ru9').onclick=async()=>{
     S.cfg90.roster=S.cfg90.roster||{};S.cfg90.roster[ym]=m;
     const ud={};d.people.forEach(p=>{if(Array.isArray(p.ud)&&p.ud.length)ud[p.name]=p.ud.map(Number)});S.rud=S.rud||{};S.rud[ym]=ud;   // 週六 E 加註 UD 名單
     const tu={};d.people.forEach(p=>{if(Array.isArray(p.tui)&&p.tui.length)tu[p.name]=p.tui.map(Number)});S.rtui=S.rtui||{};S.rtui[ym]=tu;   // 退修會名單
+    const hf={};d.people.forEach(p=>{if(p.half&&typeof p.half==='object'&&Object.keys(p.half).length)hf[p.name]=p.half});S.rhalf=S.rhalf||{};S.rhalf[ym]=hf;   // 班別＋半天假
     RS9=null;$('rf9').value='';$('rp9').innerHTML='<span class="ok">已上傳 '+ymTxt9(ym)+'（'+r.count+' 人）。</span>';b.style.display='none';loadRoster9();
   }catch(e){msg(e.message)}finally{b.disabled=false}
 };
@@ -1696,7 +1712,7 @@ function rosterCode9(date,name){
   const a=(S.cfg90.roster[date.slice(0,7)]||{})[name];let c=a?String(a[+date.slice(8,10)-1]||'').replace(/^~/,''):'';
   if(!a)return c;
   (S.ov90||[]).forEach(e=>{if(e.ty!=='換班'||String(e.d)!==date)return;   // 2026-11-11：已處理的調班也算進去（跟大班表顯示一致）
-    if(e.k==='GIVE'){const ga=isHL9(e.sa);if((ga?e.a:e.b)===name)c='N';return}   // 只讓半天假：讓出的人變整天上班，收到的人班別不變
+    const kk=kx9(e);if(kk.t==='G'){if(kk.hl&&(kk.side==='A'?e.a:e.b)===name)c='N';return}   // 只讓：班別都不換（整格只有 AM／PM 的讓出去變 N）   // 只讓半天假：讓出的人變整天上班，收到的人班別不變
     if(e.a===name)c=String(e.sb||'').replace(/^~/,'');else if(e.b===name)c=String(e.sa||'').replace(/^~/,'')});
   return c;
 }
@@ -1704,6 +1720,13 @@ function autoSh9(p,srcId,shId,noR){
   const el=$(p+shId),name=$(p+srcId).value;let c=rosterCode9($(p+'d').value,name);if(c==='B1230')c='B';
   if(el.value&&el.dataset.auto!=='1')return;               // 使用者自己打的，不覆蓋
   const key=name+'|'+$(p+'d').value;if(el.dataset.mvk!==key){el.dataset.mvk=key;el.dataset.mv=''}   // 換人、換日期：回到預設（請假留在原人身上）
+  const hh=(!noR&&c&&!isHL9(c))?rhalf9($(p+'d').value,name):'';
+  if(hh){   // 2026-12-02：班表上是「班別＋AM／PM」（例如 A3／PM）：班別照帶，半天假三選一
+    const mv=el.dataset.mv||'';el.value=c;el.dataset.auto='1';el.dataset.lv='1';el.dataset.amc=hh;el.dataset.sh='1';el.classList.remove('bad');
+    const opt=(v,t)=>'<span class="lvtg'+(mv===v?' on':'')+'" data-for="'+el.id+'" data-mv="'+v+'">'+t+'</span>';
+    el.nextElementSibling.innerHTML='當天是 '+esc(c)+'／'+hh+'：'+opt('','留在原人身上')+opt('1','班別和 '+hh+' 一起換')+opt('2','只讓 '+hh+' 給對方（班別不換）');
+    el.nextElementSibling.className='ferr hint9';return}
+  el.dataset.sh='';
   if((c==='AM'||c==='PM')&&!noR){   // 班表上整格只有 AM／PM＝基本班別空白＋半天請假：預設只換班別，請假留在原人身上；也可改成「一起換」
     const wd=new Date($(p+'d').value+'T00:00:00').getDay(),base=(wd===0||wd===6)?'R':'N',mv=el.dataset.mv||'';
     el.value=mv?c:base;el.dataset.auto='1';el.dataset.lv='1';el.dataset.amc=c;el.classList.remove('bad');
@@ -1735,7 +1758,8 @@ $('xgo9').onclick=async()=>{
     const E=r.entries.filter(x=>inM(x[4])).map(x=>({id:x[0],at:x[1],by:x[2],ty:x[3],date:x[4],a:x[5],sa:x[6],b:x[7],sb:x[8],kind:x[9],t1:x[10],t2:x[11],note:x[12],edited:x[13],doneBy:x[14],doneAt:x[15]})).sort((p,q)=>p.date<q.date?-1:p.date>q.date?1:(p.at<q.at?-1:1));
     const chg=[['日期','人員','新班別（紙本）','電子班表代號','原因','備註']];
     E.forEach(e=>{
-      if(e.ty==='換班'&&e.kind==='GIVE'){const r=res9(e);chg.push([e.date,r[0][0],'N',ec('N'),'讓假：'+r[0][1]+' 讓給 '+r[1][0]+'（原 '+r[0][1]+'）',e.note]);chg.push([e.date,r[1][0],r[1][2],ec(r[1][1]),'讓假：收到 '+r[0][0]+' 的 '+r[0][1]+'（原 '+r[1][1]+'）',e.note])}
+      if(e.ty==='換班'&&kx9(e).t==='G'){const r=res9(e),L=kx9(e).L;chg.push([e.date,r[0][0],r[0][2],ec(_base9(r[0][2])),'讓假：'+L+' 讓給 '+r[1][0]+'（原 '+r[0][1]+'）',e.note]);chg.push([e.date,r[1][0],r[1][2],ec(_base9(r[1][1])),'讓假：收到 '+r[0][0]+' 的 '+L+'（原 '+r[1][1]+'）',e.note])}
+      else if(e.ty==='換班'&&kx9(e).t==='M'){const r=res9(e);chg.push([e.date,r[0][0],r[0][2],ec(_base9(r[0][2])),'調班：與 '+r[1][0]+' 互換（原 '+r[0][1]+'）',e.note]);chg.push([e.date,r[1][0],r[1][2],ec(_base9(r[1][2])),'調班：與 '+r[0][0]+' 互換（原 '+r[1][1]+'）',e.note])}
       else if(e.ty==='換班'){chg.push([e.date,e.a,e.sb,ec(e.sb),'調班：與 '+e.b+' 互換（原 '+e.sa+'）',e.note]);chg.push([e.date,e.b,e.sa,ec(e.sa),'調班：與 '+e.a+' 互換（原 '+e.sb+'）',e.note])}
       else if(e.ty==='請假'&&e.b)chg.push([e.date,e.b,e.sb,ec(e.sb),'貼班：'+e.a+' 請 PM',e.note])});
     const lv=[['日期','人員','班別','種類','開始','結束','小時','Word標示時數','備註']].concat(E.filter(e=>e.ty==='請假').map(e=>[e.date,e.a,e.sa,KIND9[e.kind],e.t1,e.t2,e.kind==='LV'?Math.round((tm(e.t2)-tm(e.t1))/6)/10:'',(()=>{const w=hw9(e,E);return w&&w.auto?w.h:(w?'人工計算':'')})(),e.note]));
