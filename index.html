@@ -460,17 +460,17 @@ function tyCode(date,name){const R=S.roster94||(S.cfg90&&S.cfg90.roster)||{},a=(
   if(raw==='~R'&&new Date(date+'T00:00:00Z').getUTCDay()===6&&!TY_SAT_OFF.includes(name))return 'N';
   return raw.replace(/^~/,'')}
 /* 個人班別時數異動：只對指定人員、從指定日期起生效（舊的紀錄、其他人都不受影響）。
-   wd＝星期（1一…6六）；key＝新班別名稱要包含的字（班別表裡新增的專屬班別）；h＝上班時數（颱風假、小時假用） */
-const P94=[{name:'陳淑女',from:'2026-11-01',rules:[
+   from／to＝生效期間（to 可省略＝一直有效）；wd＝星期（1一…6六）；key＝新班別名稱要包含的字（班別表裡新增的專屬班別）；h＝上班時數（颱風假、小時假用） */
+const P94=[{name:'陳淑女',from:'2026-11-01',to:'2026-12-31',rules:[   // 只到 2026 年底，2027 新年度恢復一般班別
   {code:'M1',wd:[1,4],key:['M1','11月起'],h:8},
   {code:'B',wd:[1],key:['B','11月起','小夜'],h:7}]},
-  {name:'陳淑女',from:'2026-10-01',rules:[   // 10/1 起星期三小夜 12:30 上班（時數不夠）：Word 寫 B 或 B1230 都帶 B 西 小夜，8h
+  {name:'陳淑女',from:'2026-10-01',to:'2026-12-31',rules:[   // 10/1 起星期三小夜 12:30 上班（時數不夠）：Word 寫 B 或 B1230 都帶 B 西 小夜，8h
   {code:'B',wd:[3],key:['B','西','小夜'],h:8},{code:'B1230',wd:[3],key:['B','西','小夜'],h:8}]},
   {name:'王宸瑄',from:'2000-01-01',rules:[      // 西藥局固定支援：小夜一律 12:30 上班（B 西 小夜，8h），不跟中醫時段
   {code:'B',wd:[0,1,2,3,4,5,6],key:['B','西','小夜'],h:8}]}];
 function p94(name,date,code){
   if(!name||!date||!code)return null;const wd=new Date(date+'T00:00:00').getDay();
-  for(const p of P94)if(p.name===name&&date>=p.from){const r=p.rules.find(r=>r.code===code&&r.wd.includes(wd));if(r)return r}
+  for(const p of P94)if(p.name===name&&date>=p.from&&(!p.to||date<=p.to)){const r=p.rules.find(r=>r.code===code&&r.wd.includes(wd));if(r)return r}
   return null}
 const TYH={N:8,N2:7.5,M1:7.5,'N+':4,B:6.5,B1230:8,B4:7.5,AM:3.5,PM:4,E:8,E7:8.5,F:8,F2:8,FS:8,FA:8,G:8,A1:8,A3:8,S1:8,S2:8,S8:10,S9:6,S7:10};
 function tyDef(c,date,name){c=String(c||'').trim();if(!c||c==='P'||c==='P2')return 0;let h=TYH[c];
@@ -768,7 +768,7 @@ document.addEventListener('click',async e=>{
 function shiftYm(ym,d,u){const a=Object.keys(rosterSrc(u).map).sort(),i=a.indexOf(ym)+d;return a[Math.max(0,Math.min(a.length-1,i))]}
 
 /* ---- 版本、通知、維護模式 ---- */
-const APPV='2026.12.02.1';
+const APPV='2026.12.04.1';
 const readSet=()=>{try{return JSON.parse(localStorage.getItem('diaoban_read')||'[]')}catch(e){return[]}};
 const saveRead=a=>{try{localStorage.setItem('diaoban_read',JSON.stringify(a.slice(-200)))}catch(e){}};
 const twNow=()=>new Date(Date.now()+8*3600e3).toISOString().slice(0,19).replace('T',' ');
