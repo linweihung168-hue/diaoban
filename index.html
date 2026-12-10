@@ -347,7 +347,7 @@ select option,select optgroup{background-color:var(--card);color:var(--fg)}
 <div id="shW"><label>班別</label><select id="s"></select><div class="note" id="sh94" style="margin:3px 0 0"></div></div>
 <div id="lvk" style="display:none"><label>請假種類</label><div class="seg"><button type="button" data-k="AM">AM</button><button type="button" data-k="PM">PM</button><button type="button" data-k="LV">小時假</button><button type="button" data-k="DAY">整天</button></div></div>
 <div class="row" id="ab"><div id="aW"><label id="aL">原下班時間</label><input id="a" inputmode="numeric" maxlength="5" autocomplete="off"></div><div><label id="bL">實際下班時間</label><input id="b" inputmode="numeric" maxlength="5" autocomplete="off"></div></div>
-<div id="dk"><label>醫師</label><select id="doc"></select><div class="row"><div><label>最後一張領藥號</label><input id="k" autocomplete="off"></div><div><label>處方時間</label><input id="kt" inputmode="numeric" maxlength="5" autocomplete="off"></div></div><p class="note" style="margin:6px 0 0">紙本請留存</p></div>
+<div id="dk"><label>醫師</label><select id="doc"></select><label>最後一張領藥號</label><input id="k" autocomplete="off"><p class="note" style="margin:6px 0 0">紙本請留存</p></div>
 <label id="nL">備註（選填）</label><input id="nt" maxlength="200" autocomplete="off">
 <div class="calc" id="c" style="display:none"></div>
 <button type="button" class="go" id="go">送出</button></div>
@@ -399,7 +399,7 @@ select option,select optgroup{background-color:var(--card);color:var(--fg)}
 <div id="em" class="mask"><div class="card frm"><h2>編輯登記</h2><p class="note" id="einfo"></p>
 <div class="row"><div><label>日期</label><input type="date" id="ed"></div><div><label>班別</label><select id="es"></select></div></div>
 <div class="row" id="eab"><div><label>開始／原下班時間</label><input id="ea" inputmode="numeric" maxlength="5"></div><div><label>結束時間</label><input id="eb" inputmode="numeric" maxlength="5"></div></div>
-<div id="edk"><label>醫師</label><select id="edoc"></select><div class="row"><div><label>最後一張領藥號</label><input id="ek"></div><div><label>處方時間</label><input id="ekt" inputmode="numeric" maxlength="5"></div></div></div>
+<div id="edk"><label>醫師</label><select id="edoc"></select><label>最後一張領藥號</label><input id="ek"></div>
 <label>備註</label><input id="ent" maxlength="200">
 <div class="row" style="margin-top:12px"><button type="button" id="ecancel">取消</button><button type="button" class="go" id="esave" style="margin:0">儲存修改</button></div></div></div>
 <div id="nm" class="mask"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">通知</h2><button type="button" class="x" id="nclose" aria-label="關閉">✕</button></div><div id="nl" style="margin-top:6px"></div></div></div>
@@ -768,7 +768,7 @@ document.addEventListener('click',async e=>{
 function shiftYm(ym,d,u){const a=Object.keys(rosterSrc(u).map).sort(),i=a.indexOf(ym)+d;return a[Math.max(0,Math.min(a.length-1,i))]}
 
 /* ---- 版本、通知、維護模式 ---- */
-const APPV='2026.12.04.1';
+const APPV='2026.12.10.1';
 const readSet=()=>{try{return JSON.parse(localStorage.getItem('diaoban_read')||'[]')}catch(e){return[]}};
 const saveRead=a=>{try{localStorage.setItem('diaoban_read',JSON.stringify(a.slice(-200)))}catch(e){}};
 const twNow=()=>new Date(Date.now()+8*3600e3).toISOString().slice(0,19).replace('T',' ');
@@ -993,7 +993,7 @@ function phIos(){}
 function initForm(){
   fillShifts();
   $('doc').innerHTML='<option value="">請選擇</option>'+S.cfg.doctors.map(n=>`<option>${esc(n)}</option>`).join('');
-  $('d').value=dayNow();$('ty').value='OT';S.lk=null;$('nt').value='';$('k').value='';$('kt').value='';onForm(true);typeSeg('ty');phIos();
+  $('d').value=dayNow();$('ty').value='OT';S.lk=null;$('nt').value='';$('k').value='';onForm(true);typeSeg('ty');phIos();
 }
 const effTy=()=>{const v=$('ty').value;return v==='LV'?(S.lk||''):v};
 function fmt(el){let v=el.value.replace(/\D/g,'').slice(0,4);if(v.length>2)v=v.slice(0,2)+':'+v.slice(2);el.value=v}
@@ -1043,21 +1043,20 @@ function auto94(){
   }
 }
 function overlap(sh,a,b){return (sh.windows||[]).some(w=>tm(a)<tm(w[1])&&tm(b)>tm(w[0]))}
-function readForm(){return{date:$('d').value,shift:$('ty').value==='OTH'?'—':$('s').value,a:$('a').value.trim(),b:$('b').value.trim(),doc:$('doc').value,k:$('k').value.trim().toUpperCase(),kt:$('kt').value.trim(),note:$('nt').value.trim()}}
+function readForm(){return{date:$('d').value,shift:$('ty').value==='OTH'?'—':$('s').value,a:$('a').value.trim(),b:$('b').value.trim(),doc:$('doc').value,k:$('k').value.trim().toUpperCase(),kt:'',note:$('nt').value.trim()}}
 function chk(t,o){
   const sh=shiftOf(o.shift)||{},np=sh.type==='N+',miss=[];
   if(!o.date)miss.push('日期');
   if((t==='OT'||t==='LV')&&!o.shift)miss.push('班別');
   const hol=sh.type==='休假日';
   if(t!=='OT'&&t!=='OTH'&&hol)return '請假不能選「休假日加班」';
-  if(t==='OT'){if(!o.b)miss.push(hol?'結束時間':np?'下班時間':'實際下班時間');if(!np&&!o.a)miss.push(hol?'開始時間':'原下班時間');if(!hol){if(!o.doc)miss.push('醫師');if(!o.k)miss.push('最後一張領藥號');if(!o.kt)miss.push('處方時間')}else if(!o.note)miss.push('事由（備註）')}
+  if(t==='OT'){if(!o.b)miss.push(hol?'結束時間':np?'下班時間':'實際下班時間');if(!np&&!o.a)miss.push(hol?'開始時間':'原下班時間');if(!hol){if(!o.doc)miss.push('醫師');if(!o.k)miss.push('最後一張領藥號')}else if(!o.note)miss.push('事由（備註）')}
   if(t==='LV'){if(!o.a)miss.push('請假開始');if(!o.b)miss.push('請假結束')}
   if(t==='OTH'&&!o.note)miss.push('備註');
   if(miss.length)return '請先填寫：'+miss.join('、');
   if(o.date>dayNow())return '不能登記未來的日期';
   if((t==='OT'||t==='LV')&&(!V(o.b)||(!(np&&t==='OT')&&!V(o.a))))return '時間請用 24 小時制，例如 17:30、21:30';
   if(t==='OT'&&hol){if(tm(o.b)<=tm(o.a))return '結束時間要晚於開始時間';return ''}
-  if(t==='OT'&&!V(o.kt))return '處方時間請用 24 小時制，例如 16:04';
   if(t==='OT'&&!(/[A-Z]/.test(o.k)&&/\d/.test(o.k)&&/^[A-Z0-9\-]+$/.test(o.k)))return '最後一張領藥號請填英文字母加數字，例如 K162';
   if(t==='OT'){if(np){if(tm(o.b)<690)return '下班時間要在 11:30 之後'}else{if(tm(o.b)<=tm(o.a))return '實際下班要晚於原下班時間';if(overlap(sh,o.a,o.b))return '這段時間橫跨正常上班時段，請分成兩筆填寫（例如：中午一筆、下午一筆）。'}}
   if(t==='LV'){if(np)return '週六 N+ 請假請用「其他」並寫備註';if(tm(o.b)<=tm(o.a))return '請假結束要晚於請假開始'}
@@ -1073,7 +1072,7 @@ function calc(){
 $('ty').onchange=()=>{S.lk=null;onForm(true);auto94()};$('s').onchange=()=>{$('s').dataset.manual='1';$('sh94').textContent='';onForm(true)};
 $('d').addEventListener('change',()=>{$('s').dataset.manual='';auto94()});   // 換日期＝重新依班表帶入（手動選的班別只管原本那一天）
 $('lvk').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;S.lk=b.dataset.k;onForm(true)};
-['a','b'].forEach(i=>$(i).oninput=function(){fmt(this);calc()});$('kt').oninput=function(){fmt(this)};$('k').oninput=function(){this.value=this.value.toUpperCase()};
+['a','b'].forEach(i=>$(i).oninput=function(){fmt(this);calc()});$('k').oninput=function(){this.value=this.value.toUpperCase()};
 $('pbtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.target=b.dataset.p;$('s').dataset.manual='';loadFill()};
 async function loadFill(){
   document.querySelectorAll('#pbtns button').forEach(b=>{const on=b.dataset.p===S.target;b.className=on?'on':'';});
@@ -1151,7 +1150,7 @@ $('go').onclick=async()=>{
   const L=[];if(isAdmin())L.push('對象：<b>'+esc(S.target)+'</b>');
   L.push('日期：<b>'+esc(o.date)+'</b>　類型：<b>'+TY[t]+'</b>');
   if(o.shift!=='—')L.push('班別：<b>'+esc(dn(o.shift))+'</b>');
-  if(t==='OT'){L.push('時間：<b>'+(np?'至 '+o.b:o.a+'–'+o.b)+'</b>');const m=np?150+tm(o.b)-690:tm(o.b)-tm(o.a);L.push((np?'上班時段合計':'加班')+'：<b>'+hm(m)+'</b>');if(!sh0hol)L.push('醫師：<b>'+esc(o.doc)+'</b>　最後一張領藥號：<b>'+esc(o.k)+'</b>　處方時間：<b>'+esc(o.kt)+'</b>')}
+  if(t==='OT'){L.push('時間：<b>'+(np?'至 '+o.b:o.a+'–'+o.b)+'</b>');const m=np?150+tm(o.b)-690:tm(o.b)-tm(o.a);L.push((np?'上班時段合計':'加班')+'：<b>'+hm(m)+'</b>');if(!sh0hol)L.push('醫師：<b>'+esc(o.doc)+'</b>　最後一張領藥號：<b>'+esc(o.k)+'</b>')}
   else if(t==='LV')L.push('時間：<b>'+o.a+'–'+o.b+'</b>（'+hm(tm(o.b)-tm(o.a))+'）');
   else if(t==='AM')L.push('<b>14:00 上班</b>');else if(t==='PM')L.push('<b>12:30 下班</b>');else if(t==='DAY')L.push('<b>整天</b>');
   else if(o.a||o.b)L.push('時間：<b>'+esc(o.a)+'–'+esc(o.b)+'</b>');
@@ -1160,7 +1159,7 @@ $('go').onclick=async()=>{
   if(t==='OT'&&!sh0hol)L.push('<span class="warn">請把「最後一張處方」紙本留存。</span>');
   if(!await ask('請確認內容',L.join('<br>'),'確認送出'))return;
   $('go').disabled=true;
-  try{const r=await call('submit',Object.assign({target:S.target,ty:t},o));toast('已送出');$('k').value='';$('kt').value='';$('nt').value='';$('s').dataset.manual='';if(S.roster94)$('s').selectedIndex=0;onForm(true);auto94();await loadFill();if(S.fv&&r.id&&String(o.date).slice(0,7)===ymNow()&&!S.fv.entries.some(e=>e.id===r.id))msg('資料已送出，但畫面上讀不到這筆。請把這個代碼告訴林偉弘：'+r.id)}catch(err){msg(err.message)}
+  try{const r=await call('submit',Object.assign({target:S.target,ty:t},o));toast('已送出');$('k').value='';$('nt').value='';$('s').dataset.manual='';if(S.roster94)$('s').selectedIndex=0;onForm(true);auto94();await loadFill();if(S.fv&&r.id&&String(o.date).slice(0,7)===ymNow()&&!S.fv.entries.some(e=>e.id===r.id))msg('資料已送出，但畫面上讀不到這筆。請把這個代碼告訴林偉弘：'+r.id)}catch(err){msg(err.message)}
   $('go').disabled=false;
 };
 
@@ -1259,19 +1258,19 @@ document.addEventListener('click',async ev=>{
     if(e.doneAt&&isAdmin()&&!await ask('這筆已處理','<p style="margin:0">修改後會變回「未處理」，需要重新處理一次。<br>確定要編輯嗎？</p>','編輯',false))return;
     EID=id;$('es').innerHTML=S.cfg.shifts.map(s=>`<option value="${esc(s.name)}">${esc(dn(s.name))}</option>`).join('');
     $('edoc').innerHTML='<option value="">請選擇</option>'+S.cfg.doctors.map(n=>`<option>${esc(n)}</option>`).join('');
-    $('ed').value=e.date;$('es').value=e.shift;$('ea').value=e.a;$('eb').value=e.b;$('edoc').value=e.doc;$('ek').value=e.k;$('ekt').value=e.kt||'';$('ent').value=e.note;
+    $('ed').value=e.date;$('es').value=e.shift;$('ea').value=e.a;$('eb').value=e.b;$('edoc').value=e.doc;$('ek').value=e.k;$('ent').value=e.note;
     $('einfo').textContent=(e.name||S.me.name)+'　'+TY[e.ty];
     $('es').parentNode.style.visibility=e.ty==='OTH'?'hidden':'';
     $('eab').style.display=(e.ty==='OT'||e.ty==='LV'||e.ty==='OTH')?'':'none';$('edk').style.display=(e.ty==='OT'&&!(shiftOf(e.shift)||{type:''}).type.startsWith('休假日'))?'':'none';
     $('em').style.display='flex';
   }
 });
-['ea','eb','ekt'].forEach(i=>$(i).oninput=function(){fmt(this)});$('ek').oninput=function(){this.value=this.value.toUpperCase()};
+['ea','eb'].forEach(i=>$(i).oninput=function(){fmt(this)});$('ek').oninput=function(){this.value=this.value.toUpperCase()};
 $('es').onchange=()=>{const e=(S.bv&&S.bv.entries.find(x=>x.id===EID))||(S.fv&&S.fv.entries.find(x=>x.id===EID));if(e&&e.ty==='OT')$('edk').style.display=(shiftOf($('es').value)||{}).type==='休假日'?'none':''};
 $('ecancel').onclick=()=>{$('em').style.display='none';EID=null};
 $('esave').onclick=async()=>{
   const e=(S.bv&&S.bv.entries.find(x=>x.id===EID))||(S.fv&&S.fv.entries.find(x=>x.id===EID));if(!e)return;
-  const o={date:$('ed').value,shift:e.ty==='OTH'?'—':$('es').value,a:$('ea').value.trim(),b:$('eb').value.trim(),doc:$('edoc').value,k:$('ek').value.trim().toUpperCase(),kt:$('ekt').value.trim(),note:$('ent').value.trim()};
+  const o={date:$('ed').value,shift:e.ty==='OTH'?'—':$('es').value,a:$('ea').value.trim(),b:$('eb').value.trim(),doc:$('edoc').value,k:$('ek').value.trim().toUpperCase(),kt:e.kt||'',note:$('ent').value.trim()};
   const er=(e.ty==='AM'||e.ty==='PM'||e.ty==='DAY')?(o.date?'':'請先填寫：日期'):chk(e.ty,o);if(er){msg(er);return}
   try{await call('edit',Object.assign({id:EID},o));$('em').style.display='none';EID=null;toast('已儲存');isAdmin()?loadBack():loadFill()}catch(err){msg(err.message)}
 };
