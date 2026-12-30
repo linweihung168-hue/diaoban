@@ -768,7 +768,7 @@ document.addEventListener('click',async e=>{
 function shiftYm(ym,d,u){const a=Object.keys(rosterSrc(u).map).sort(),i=a.indexOf(ym)+d;return a[Math.max(0,Math.min(a.length-1,i))]}
 
 /* ---- 版本、通知、維護模式 ---- */
-const APPV='2026.12.30.1';
+const APPV='2026.12.31.1';
 const readSet=()=>{try{return JSON.parse(localStorage.getItem('diaoban_read')||'[]')}catch(e){return[]}};
 const saveRead=a=>{try{localStorage.setItem('diaoban_read',JSON.stringify(a.slice(-200)))}catch(e){}};
 const twNow=()=>new Date(Date.now()+8*3600e3).toISOString().slice(0,19).replace('T',' ');
@@ -1329,7 +1329,7 @@ function sg9Key(e,el,noR){const b=SG9.box;if(!b||b.style.display==='none')return
 const noR9=p=>$(p+'ty').value==='請假';
 const okS9=(n,noR)=>!!sh9().find(s=>s.name===n)&&!(noR&&(n==='R'||n==='X'));   // 請假不能選 R、X（整天休）
 const shift9=n=>sh9().find(s=>s.name===n);
-const ORD9='宋佰臻 洪世蓉 王宥閑 徐兆谷 施玫如 黃湯淋 曾玉屏 邱柏凱 詹柔婕 陳秋滿 謝淑釗 蔡宜璇 林偉弘 王宸瑄 鄭光輝 柯宥騂'.split(' ');
+const ORD9='宋佰臻 洪世蓉 王宥閑 徐兆谷 施玫如 黃湯淋 曾玉屏 邱柏凱 詹柔婕 陳秋滿 謝淑釗 蔡宜璇 林偉弘 王宸瑄 林雅婷 鄭光輝 柯宥騂'.split(' ');
 const o9=n=>{const i=ORD9.indexOf(n);return i<0?999:i};
 const by9=(a,b)=>o9(a)-o9(b)||(a<b?-1:a>b?1:0);
 const tyN9=t=>t==='換班'?'調班':t;
