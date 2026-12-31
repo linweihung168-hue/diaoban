@@ -456,6 +456,8 @@ function tyStaff(u){return ((u==='D2690'?(S.cfg90&&S.cfg90.staff):(S.cfg&&S.cfg.
 const tyClean=e=>{const h={};Object.keys(e.h||{}).forEach(n=>{if(tyMine(n,e.u))h[n]=e.h[n]});return Object.assign({},e,{h})};
 /* 颱風假用的班別。週六 Word 空白：班表檔記成 ~R（大班表顯示空白），但實際上是 N 班有上班 → 這裡當 N（大夜鄭光輝、柯宥騂除外，他們週六空白是休假） */
 const TY_SAT_OFF=['鄭光輝','柯宥騂'];
+/* 2027-01-01：登記表單自動帶班別也照同一條規則：週六 Word 空白（~R）＝N 班有上班（大夜光輝、宥騂除外）；週日空白、Word 寫 R 仍是 R */
+function satN(raw,date,name){raw=String(raw||'');if(raw==='~R'&&date&&new Date(date.slice(0,10)+'T00:00:00Z').getUTCDay()===6&&!TY_SAT_OFF.includes(name))return 'N';return raw.replace(/^~/,'')}
 function tyCode(date,name){const R=S.roster94||(S.cfg90&&S.cfg90.roster)||{},a=(R[date.slice(0,7)]||{})[name];if(!a)return '';const raw=String(a[+date.slice(8,10)-1]||'');
   if(raw==='~R'&&new Date(date+'T00:00:00Z').getUTCDay()===6&&!TY_SAT_OFF.includes(name))return 'N';
   return raw.replace(/^~/,'')}
@@ -768,7 +770,7 @@ document.addEventListener('click',async e=>{
 function shiftYm(ym,d,u){const a=Object.keys(rosterSrc(u).map).sort(),i=a.indexOf(ym)+d;return a[Math.max(0,Math.min(a.length-1,i))]}
 
 /* ---- 版本、通知、維護模式 ---- */
-const APPV='2026.12.31.1';
+const APPV='2027.01.01.1';
 const readSet=()=>{try{return JSON.parse(localStorage.getItem('diaoban_read')||'[]')}catch(e){return[]}};
 const saveRead=a=>{try{localStorage.setItem('diaoban_read',JSON.stringify(a.slice(-200)))}catch(e){}};
 const twNow=()=>new Date(Date.now()+8*3600e3).toISOString().slice(0,19).replace('T',' ');
@@ -1033,11 +1035,11 @@ function auto94(){
   fillShifts();
   const name=isAdmin()?S.target:S.me.name,d=$('d').value;
   const a=S.roster94&&name?((S.roster94[d.slice(0,7)]||{})[name]||[]):[];
-  const c0=String(a[+d.slice(8,10)-1]||'').replace(/^~/,'');
+  const c0=satN(a[+d.slice(8,10)-1],d,name);
   const o=(c0==='R'&&sel==='OT')?(S.cfg.shifts.find(s=>s.type==='休假日')||null):map94(c0,d,name);
   if(o){$('s').value=o.name;$('s').dataset.auto='1';$('sh94').textContent='依班表帶入';onForm(true)}
   else{
-    const c=String(a[+d.slice(8,10)-1]||'').replace(/^~/,'');
+    const c=satN(a[+d.slice(8,10)-1],d,name);
     $('sh94').textContent=c?'班表：'+(c==='R'?'R（休假）':c)+'，請自行選擇班別':'';
     if($('s').dataset.auto==='1'){$('s').selectedIndex=0;$('s').dataset.auto='';onForm(true)}
   }
@@ -1708,7 +1710,7 @@ $('ru9').onclick=async()=>{
 /* ---- 登記時依班表自動帶入班別 ---- */
 function rosterCode9(date,name){
   if(!date||!name||!S.cfg90||!S.cfg90.roster)return '';
-  const a=(S.cfg90.roster[date.slice(0,7)]||{})[name];let c=a?String(a[+date.slice(8,10)-1]||'').replace(/^~/,''):'';
+  const a=(S.cfg90.roster[date.slice(0,7)]||{})[name];let c=a?satN(a[+date.slice(8,10)-1],date,name):'';
   if(!a)return c;
   (S.ov90||[]).forEach(e=>{if(e.ty!=='換班'||String(e.d)!==date)return;   // 2026-11-11：已處理的調班也算進去（跟大班表顯示一致）
     const kk=kx9(e);if(kk.t==='G'){if(kk.hl&&(kk.side==='A'?e.a:e.b)===name)c='N';return}   // 只讓：班別都不換（整格只有 AM／PM 的讓出去變 N）   // 只讓半天假：讓出的人變整天上班，收到的人班別不變
@@ -1727,7 +1729,7 @@ function autoSh9(p,srcId,shId,noR){
     el.nextElementSibling.className='ferr hint9';return}
   el.dataset.sh='';
   if((c==='AM'||c==='PM')&&!noR){   // 班表上整格只有 AM／PM＝基本班別空白＋半天請假：預設只換班別，請假留在原人身上；也可改成「一起換」
-    const wd=new Date($(p+'d').value+'T00:00:00').getDay(),base=(wd===0||wd===6)?'R':'N',mv=el.dataset.mv||'';
+    const wd=new Date($(p+'d').value+'T00:00:00').getDay(),base=(wd===0||(wd===6&&TY_SAT_OFF.includes(name)))?'R':'N',mv=el.dataset.mv||'';
     el.value=mv?c:base;el.dataset.auto='1';el.dataset.lv='1';el.dataset.amc=c;el.classList.remove('bad');
     const opt=(v,t)=>'<span class="lvtg'+(mv===v?' on':'')+'" data-for="'+el.id+'" data-mv="'+v+'">'+t+'</span>';   // 2026-11-16：三選一
     el.nextElementSibling.innerHTML='當天有 '+c+' 請假：'+opt('','留在原人身上')+opt('1','班別和 '+c+' 一起換')+opt('2','只讓 '+c+' 給對方（班別不換）');
